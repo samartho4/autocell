@@ -4,17 +4,30 @@ A society of specialist agents that improve a scored scientific model in paralle
 
 Demo target: a **virtual cell** (gene-perturbation response, held-out Pearson *r*). The claim: a parallel society beats a lone agent, and the run stays legible enough to trust.
 
-## How it works
+## How we built it
 
-You read and steer through the web console. The API runs studies; the society engine samples a parent, proposes an edit to `train.py`, grades it with a **frozen** metric, and writes every trial to a SQLite archive. Qwen Cloud writes the diffs, runs the review, and handles live voice (key stays on the server).
+AutoCell runs several agents at once, all improving the same model.
 
-![C4 container view — console, API, society engine, archive, model, Qwen Cloud](diagram/c4-containers.png)
+![Container diagram of AutoCell](https://raw.githubusercontent.com/samartho4/autocell/main/diagram/autocell-architecture-diagram.png)
 
-One Qwen model per job. Specialists propose; the lead and critic rule in review; embeddings catch repeats; omni-realtime is the voice in the room.
+Each agent:
 
-![How the engine maps components to Qwen models](diagram/qwen-models.png)
+1. picks a model from a shared archive,
+2. changes one part of it,
+3. trains and scores the result,
+4. writes it back to the archive.
 
-Trust line: agents may rewrite `train.py`. They cannot touch `prepare.py` (data + metric) or which genes are held out.
+The agents never message each other. The archive is their shared memory, so a later agent builds on what an earlier one found.
+
+Each role runs on a different Qwen model, matched to the work.
+
+![How the engine uses Qwen](https://raw.githubusercontent.com/samartho4/autocell/main/diagram/autocell-qwen-diagram.png)
+
+Agents can edit only the model file: its features, architecture, loss, and optimization. The data and the scoring metric stay out of reach, so the only way to score higher is to build a better model.
+
+When a result looks too strong, AutoCell holds a review. One agent defends the change, another re-tests it on different data, and a third decides.
+
+A web console lets you follow the experiments, inspect a change, watch the debate, and keep or drop the result. The review can also run aloud, over Qwen's real-time voice model.
 
 ## Proof
 
