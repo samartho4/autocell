@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.timestamp-*.mjs
+# scratch runtime-smoke-test / screenshot artifacts (safe to delete)
+smoke.mjs
+smoke.run.mjs
+smoke.bundle.mjs
+smoke.cjs
+_*.mjs
