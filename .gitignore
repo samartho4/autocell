@@ -17,6 +17,7 @@ web/dist/
 web/node_modules/
 archive/
 *.md
+!README.md
 .DS_Store
 *.err
 *.tsv
