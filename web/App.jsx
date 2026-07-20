@@ -5,6 +5,7 @@ import { Search, Plus, FlaskConical, Users, Archive as ArchiveIcon, Play, Pause,
 import { C, F, R, ROLE, roleColor, MODELS, MODEL_META, MODEL_TAG_COLOR, btn, chip, card, eyebrow, CSS, money } from "./theme.js";
 import { seed, frontierVals, soloVals, gain, tick, cycleModel, ENGINE_DEFAULT } from "./data.js";
 import Room from "./Room.jsx";
+import Landing from "./Landing.jsx";
 import { hasBackend, startStudy, importStudy, getStudy, getLedger, adaptStudy, runRobust } from "./api.js";
 
 /* autocell — the console. A society of agents evolving a scored model in parallel, made
@@ -478,28 +479,6 @@ function Simple({S,up,kind}){
   }
   const done=studies.filter(s=>!s.running);
   return wrap("Archive","converged & paused studies",<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>{done.length?done.map(s=><StudyCard key={s.id} st={s} up={up}/>):<div style={{font:`400 13px ${F.sans}`,color:C.mut}}>Nothing converged yet — studies land here when the frontier stops moving.</div>}</div>);
-}
-
-// ---------------- landing ----------------
-function Landing({up}){
-  const cells=useMemo(()=>Array.from({length:120},()=>Math.random()>0.72),[]);
-  return(<div style={{flex:1,overflowY:"auto",background:C.paper}}>
-    <div style={{maxWidth:1000,margin:"0 auto",padding:"22px 30px"}}>
-      <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:60}}><Logo/><span style={{font:`500 18px ${F.serif}`}}>autocell</span><div style={{flex:1}}/><button onClick={()=>up({view:"home"})} style={btn(true)}>See it live →</button></div>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 340px",gap:40,alignItems:"center",marginBottom:70}}>
-        <div><h1 style={{font:`500 46px/1.08 ${F.serif}`,margin:"0 0 18px",letterSpacing:"-.01em"}}>A society of agents, searching for a better <span style={{color:C.orange,fontStyle:"italic"}}>model</span>.</h1>
-          <div style={{font:`400 15.5px/1.6 ${F.sans}`,color:C.body,marginBottom:24,maxWidth:440}}>Point it at a model and a score. A colony of specialists rewrites the code in parallel, keeps only what beats the baseline, and flags what looks too good to be true. You decide what to trust.</div>
-          <div style={{display:"flex",gap:11}}><button onClick={()=>up({view:"setup"})} style={{...btn(true),fontSize:15,padding:"11px 20px"}}>Start a study</button><button onClick={()=>up({view:"home"})} style={{...btn(false),fontSize:15,padding:"11px 20px"}}>See it live →</button></div></div>
-        <div style={{...card,padding:20}}><div style={{display:"grid",gridTemplateColumns:"repeat(12,1fr)",gap:4}}>{cells.map((on,i)=><div key={i} style={{aspectRatio:"1",borderRadius:3,background:on?(i%9===0?C.orange:C.ink):C.surface}}/>)}</div>
-          <div style={{font:`400 11.5px/1.5 ${F.sans}`,color:C.mut,marginTop:12}}>Many cells, each following one local rule, together doing what no cell could alone. Von Neumann showed such systems can compute — and build better versions of themselves. autocell runs on the same idea.</div></div>
-      </div>
-      <div style={{...eyebrow,marginBottom:9}}>the first study we ran</div>
-      <div style={{...card,padding:"18px 20px",marginBottom:70}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:6}}><div style={{font:`500 17px ${F.serif}`}}>Virtual Cell: perturbation response</div><div style={{font:`500 12px ${F.mono}`,color:C.orange}}>▲ +0.13 over lone agent</div></div><StepChart st={seed().vc} height={240}/></div>
-      <h2 style={{font:`500 24px ${F.serif}`,margin:"0 0 24px"}}>How it works</h2>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:16,marginBottom:60}}>
-        {[["Point it at your model","Connect a repo or upload a model with a scoring function. autocell reads the objective, the direction, and the baseline to beat."],["A society searches in parallel","Specialists for architecture, features, loss, and optimization propose and score changes at once, building on each other's wins."],["You steer, decide what's real","Every attempt is a reviewable artifact — a hypothesis and a diff. Promote it, revert it, or send a too-good result to the meeting. You're the PI."]].map(([t,d],i)=>(<div key={i}><div style={{...eyebrow,marginBottom:8}}>fig.0{i+1}</div><div style={{font:`500 16px ${F.serif}`,marginBottom:6}}>{t}</div><div style={{font:`400 13px/1.55 ${F.sans}`,color:C.mut}}>{d}</div></div>))}
-      </div>
-    </div></div>);
 }
 
 // ---------------- root ----------------
