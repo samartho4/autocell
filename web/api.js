@@ -12,6 +12,7 @@ export const getStudy   = (sid)=> fetch(`${API}/studies/${sid}`).then(j);
 export const getLedger  = (sid)=> fetch(`${API}/studies/${sid}/ledger`).then(j);
 export const steer      = (sid,body)=> fetch(`${API}/studies/${sid}/steer`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(j);
 export const verdict    = (sid,body)=> fetch(`${API}/studies/${sid}/verdict`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(j);
+export const runRobust  = (sid,pid)=> fetch(`${API}/studies/${sid}/robust/${pid}`,{method:"POST"}).then(j);
 export function streamEvents(sid, onEvent){ const es=new EventSource(`${API}/studies/${sid}/events`); es.onmessage=e=>{try{onEvent(JSON.parse(e.data));}catch{}}; return ()=>es.close(); }
 export function streamMeeting(sid, pid, onTurn){ const es=new EventSource(`${API}/studies/${sid}/meeting/${pid}`); es.onmessage=e=>{try{onTurn(JSON.parse(e.data));}catch{}}; return ()=>es.close(); }
 
@@ -37,13 +38,9 @@ export function adaptLedger(rows, metric="r"){
   // if nothing was flagged, hold the single best kept trial for the meeting demo
   if (!out.some(r => r.state === "flagged")) {
     const top = out.filter(r => r.state === "kept").sort((a,b)=>b.score-a.score)[0];
-    if (top) {
-      top.state = "flagged";
-      // until robust_score is populated in-DB, show a held-out gap for the review UI
-      if (top.robust == null) top.robust = Math.max(0, +(top.score - 0.012).toFixed(4));
-    }
+    if (top) top.state = "flagged";
   }
-  out.forEach(r => { if (r.robust == null) r.robust = r.score; });
+  // leave robust null when unknown — ReviewPanel calls /robust and persists it
   return out;
 }
 const firstLine = (s)=> (s||"").split("\n").map(x=>x.replace(/^[+\-#\s]+/,"").trim()).find(x=>x.length>4)||"";

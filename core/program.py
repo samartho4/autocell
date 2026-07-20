@@ -1,8 +1,8 @@
 """
 core/program.py — the unit of the archive.
 
-A Program is one candidate in the evolutionary database (grounded in OpenEvolve's
-`Program` + ShinkaEvolve's rows). Diversity/legibility metadata lives here:
+A Program is one candidate in the evolutionary database. Diversity/legibility
+metadata lives here:
 `surface` is a TAG for the society/attribution layer — NOT an engine control knob.
 """
 from __future__ import annotations
@@ -67,11 +67,17 @@ class Program:
 
     @classmethod
     def from_row(cls, row: dict) -> "Program":
+        metrics = json.loads(row["metrics"]) if row.get("metrics") else {}
+        # hydrate from columns when metrics JSON is sparse (older rows / post-set_robust)
+        if "primary" not in metrics and row.get("primary_score") is not None:
+            metrics["primary"] = row["primary_score"]
+        if "robust" not in metrics and row.get("robust_score") is not None:
+            metrics["robust"] = row["robust_score"]
         return cls(
             id=row["id"], parent_id=row["parent_id"], generation=row["generation"],
             island=row["island"], code=row["code"] or "", diff=row["diff"] or "",
             surface=row["surface"] or "base", notes=row["notes"] or "",
-            metrics=json.loads(row["metrics"]) if row["metrics"] else {},
+            metrics=metrics,
             correct=bool(row["correct"]), figure_ref=row["figure_ref"],
             embedding=json.loads(row["embedding"]) if row["embedding"] else None,
             children_count=row["children_count"] or 0, ts=row["ts"],

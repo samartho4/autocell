@@ -121,7 +121,7 @@ function ApprovalCard({trial,onConsider,onDismiss}){
   return(<div style={{position:"fixed",left:24,bottom:24,width:344,zIndex:40,background:C.card,border:`1px solid ${C.orange}66`,borderRadius:R.lg,boxShadow:"0 16px 40px rgba(43,35,32,.18)",animation:"acFade .3s ease-out"}}>
     <div style={{padding:"12px 14px 10px"}}>
       <div style={{display:"flex",gap:7,alignItems:"center",marginBottom:8}}><Sparkles size={14} color={C.orange}/><span style={{font:`600 12px ${F.sans}`,color:C.ink,flex:1}}>Promote #{trial.id} to the archive?</span><span style={{font:`600 9px ${F.mono}`,color:C.orange}}>NEEDS YOU</span></div>
-      <div style={{font:`400 12.5px ${F.mono}`,color:C.body,marginBottom:8}}>primary <b style={{color:C.orange}}>{trial.score.toFixed(2)}</b> · robust <b style={{color:"#a03a3a"}}>{trial.robust.toFixed(2)}</b> — {(trial.score-trial.robust).toFixed(2)} gap</div>
+      <div style={{font:`400 12.5px ${F.mono}`,color:C.body,marginBottom:8}}>primary <b style={{color:C.orange}}>{trial.score.toFixed(2)}</b> · robust <b style={{color:"#a03a3a"}}>{trial.robust!=null?trial.robust.toFixed(2):"—"}</b>{trial.robust!=null?` — ${(trial.score-trial.robust).toFixed(2)} gap`:""}</div>
       <div style={{display:"flex",gap:6,alignItems:"center"}}><span style={{font:`400 10.5px ${F.sans}`,color:C.mut}}>send back as</span>
         <select value={intent} onChange={e=>setIntent(e.target.value)} style={{font:`500 11px ${F.sans}`,padding:"3px 6px",borderRadius:6,border:`1px solid ${C.line}`,background:C.paper,color:C.ink}}>
           {Object.entries(INTENTS).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</select></div>
@@ -181,8 +181,8 @@ function Inspector({sel,study,trial,onReply,mode}){
   } else {
     body=(<><div style={{...eyebrow,marginBottom:8}}>on the table</div>
       <div style={{font:`600 14px ${F.sans}`,marginBottom:6}}>trial #{trial.id}</div><div style={{font:`400 13px ${F.serif}`,color:C.ink,marginBottom:10}}>{trial.hyp}</div>
-      <div style={{display:"flex",gap:16,marginBottom:12}}><div><div style={eyebrow}>primary</div><span style={{font:`600 26px ${F.mono}`,color:C.orange}}>{trial.score.toFixed(2)}</span></div><div><div style={eyebrow}>robust</div><span style={{font:`600 26px ${F.mono}`,color:"#a03a3a"}}>{trial.robust.toFixed(2)}</span></div></div>
-      <div style={{display:"inline-flex",gap:6,alignItems:"center",font:`500 11px ${F.sans}`,color:"#B5762A",background:"#F3EADF",borderRadius:20,padding:"5px 11px",marginBottom:10}}><Sparkles size={12}/> {(trial.score-trial.robust).toFixed(2)} primary–robust gap — the overfit tell</div>
+      <div style={{display:"flex",gap:16,marginBottom:12}}><div><div style={eyebrow}>primary</div><span style={{font:`600 26px ${F.mono}`,color:C.orange}}>{trial.score.toFixed(2)}</span></div><div><div style={eyebrow}>robust</div><span style={{font:`600 26px ${F.mono}`,color:"#a03a3a"}}>{trial.robust!=null?trial.robust.toFixed(2):"—"}</span></div></div>
+      {trial.robust!=null&&<div style={{display:"inline-flex",gap:6,alignItems:"center",font:`500 11px ${F.sans}`,color:"#B5762A",background:"#F3EADF",borderRadius:20,padding:"5px 11px",marginBottom:10}}><Sparkles size={12}/> {(trial.score-trial.robust).toFixed(2)} primary–robust gap — the overfit tell</div>}
       <div style={eyebrow}>the diff</div>
       <pre style={{background:C.sink,color:"#F3EADF",borderRadius:R.md,padding:11,font:`11.5px ${F.mono}`,whiteSpace:"pre-wrap",margin:"6px 0 0"}}>{trial.diff}</pre></>);
   }
@@ -275,8 +275,8 @@ export default function Room({study,trial,onClose,onResolve,liveSid}){
         <Stage agents={study.agents} speaking={speaking} speakingText={speakingText} activeBC={activeBC} raised={raised} onSelect={setSel} sel={sel}/>
         <div onClick={()=>setSel(null)} style={{padding:"8px 16px",background:sel?"#F3EADF":"#F3EADF",borderBottom:`1px solid ${C.line}`,display:"flex",gap:16,alignItems:"center",font:`500 12px ${F.mono}`,cursor:"pointer",flexWrap:"wrap"}}>
           <span style={{color:C.mut,fontFamily:F.sans,fontWeight:600}}>on the table</span>
-          <span>primary <b style={{color:C.orange}}>{trial.score.toFixed(2)}</b></span><span>robust <b style={{color:"#a03a3a"}}>{trial.robust.toFixed(2)}</b></span><span style={{color:C.mut}}>baseline {study.baseline.toFixed(2)}</span>
-          <span style={{color:"#B5762A",display:"flex",gap:4,alignItems:"center"}}><Sparkles size={12}/> {(trial.score-trial.robust).toFixed(2)} gap</span>
+          <span>primary <b style={{color:C.orange}}>{trial.score.toFixed(2)}</b></span><span>robust <b style={{color:"#a03a3a"}}>{trial.robust!=null?trial.robust.toFixed(2):"—"}</b></span><span style={{color:C.mut}}>baseline {study.baseline.toFixed(2)}</span>
+          {trial.robust!=null&&<span style={{color:"#B5762A",display:"flex",gap:4,alignItems:"center"}}><Sparkles size={12}/> {(trial.score-trial.robust).toFixed(2)} gap</span>}
         </div>
         {live&&<div style={{padding:"13px",textAlign:"center",borderBottom:`1px solid ${C.line}`,background:C.card}}>
           <div style={{width:54,height:54,borderRadius:60,margin:"0 auto 6px",background:"radial-gradient(circle at 40% 35%,#f0d9c9,#a03a3a)",boxShadow:`0 0 0 5px ${C.orange}1f`,animation:"acPulse 1.8s ease-in-out infinite"}}/>

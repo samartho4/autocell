@@ -1,11 +1,10 @@
 """
-core/database.py — the shared program archive (grounded in OpenEvolve's
-ProgramDatabase + ShinkaEvolve's programs.sqlite). SQLite, single-writer. Islands
+core/database.py — the shared program archive. SQLite, single-writer. Islands
 give diversity (sub-populations); the best program is always recoverable. Every
 mutation emits an EVENT — the SSE spine the UI tails.
 
 Right-sized for our small target: islands + weighted parent-sampling is enough
-diversity; OpenEvolve's full MAP-Elites feature grid is an optional later add.
+diversity; a full MAP-Elites feature grid is an optional later add.
 """
 import json
 import time
@@ -60,6 +59,23 @@ class ProgramDatabase:
         self.db.execute("INSERT INTO events(kind,program_id,payload,ts) VALUES(?,?,?,?)",
                         (kind, program_id, json.dumps(payload or {}), time.time()))
         self.db.commit()
+
+    def set_robust(self, pid: str, robust: float, per_seed: Optional[dict] = None) -> Optional[Program]:
+        """Persist a k-split robust score onto the program (review + live-voice tools)."""
+        p = self.get(pid)
+        if not p:
+            return None
+        metrics = dict(p.metrics or {})
+        metrics["robust"] = float(robust)
+        if per_seed:
+            metrics["robust_per_seed"] = per_seed
+        self.db.execute(
+            "UPDATE programs SET robust_score=?, metrics=? WHERE id=?",
+            (float(robust), json.dumps(metrics), pid),
+        )
+        self.db.commit()
+        self.log_event("robust", pid, {"robust": float(robust), "per_seed": per_seed or {}})
+        return self.get(pid)
 
     # ---------- reads ----------
     def get(self, pid: str) -> Optional[Program]:

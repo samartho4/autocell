@@ -2,7 +2,7 @@
 llm/realtime.py — Qwen Omni Realtime (the LIVE-VOICE meeting; the Track-3 differentiator).
 
 Speech-to-speech over WebSocket (like Gemini Live): the human *talks to* the Scientific
-Critic (a DialogLab talking-head avatar), can *interrupt* it (server-side semantic VAD),
+Critic (a 3D talking-head avatar), can *interrupt* it (server-side semantic VAD),
 and the agent *calls tools* mid-conversation (fetch the diff, re-run the robust metric).
 Native S2S + function-calling, so the live meeting is a real conversation, not a demo.
 

@@ -1,7 +1,6 @@
 """
 core/sampler.py — "who to build on." The ONLY real coordination in the engine
-(there is no decomposition layer). Parent-selection strategies grounded in
-ShinkaEvolve `database/parents.py`:
+(there is no decomposition layer). Parent-selection strategies:
 
   weighted   — novelty-bonus weighted sampling over the island's programs  [SOCIETY]
                w_i = sigmoid(λ·(s_i − median)/MAD) · 1/(1 + children_i)
@@ -12,7 +11,7 @@ ShinkaEvolve `database/parents.py`:
 The three strategies ARE the society / sequential / best_of_n MODES — so the
 Track-3 "measurable gain over a single-agent baseline" is a one-flag comparison on
 the same engine. `inspirations` returns top-k best + a couple random for the
-proposer's prompt (OpenEvolve/ShinkaEvolve both feed parent + inspirations).
+proposer's prompt (parent + inspirations both feed the prompt).
 """
 import numpy as np
 from typing import Optional, List

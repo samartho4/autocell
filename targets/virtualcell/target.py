@@ -57,7 +57,7 @@ class VirtualCellTarget:
         primary = await self._run_once(code, 23, timeout)
         return {"primary": primary}
 
-    async def robust_score(self, code: str, seeds=(23, 7), timeout: int = 1200) -> dict:
+    async def robust_score(self, code: str, seeds=(23, 7, 11), timeout: int = 1200) -> dict:
         """Mean val_pearson over prepared gene-split seeds (overfitting check)."""
         scores, used = [], []
         for s in seeds:

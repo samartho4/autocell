@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from "react";
 
-/* Avatar3D — DialogLab's actual TalkingHead 3D heads on the autocell stage.
-   This ports the exact initialization from DialogLab's ExperienceMode.jsx
+/* Avatar3D — real TalkingHead 3D heads on the autocell stage.
+   Standard TalkingHead initialization
    (new TalkingHead → showAvatar → setView → playGesture/speakText), pointed at
-   the GLB head models copied from DialogLab (public/assets/<surface>.glb).
+   the GLB head models in public/assets/<surface>.glb.
 
    Rendering is gated on WebGL: with no WebGL (e.g. SSR / headless test) it renders
    nothing and the parent Seat keeps its initial-letter disc. Real lip-sync runs only
@@ -30,7 +30,7 @@ function hasWebGL(){
   } catch { return false; }
 }
 
-// load DialogLab's talkinghead.mjs once, lazily (keeps three out of the Home bundle path)
+// load talkinghead.mjs once, lazily (keeps three out of the Home bundle path)
 let THPromise = null;
 function loadTalkingHead(){
   if (!THPromise) THPromise = import("./libs/talkinghead.mjs").then(m => m.TalkingHead);
@@ -51,7 +51,7 @@ export default function Avatar3D({ surface, speaking, speakText, onReady }){
         const el = holder.current;
         el.style.width = "100%"; el.style.height = "100%"; el.style.position = "relative"; el.style.overflow = "hidden";
 
-        // ---- exact DialogLab construction ----
+        // ---- TalkingHead construction ----
         avatar = new TalkingHead(el, {
           ttsEndpoint: TTS_ENDPOINT,
           ttsApikey: ttsKey(),
@@ -94,7 +94,7 @@ export default function Avatar3D({ surface, speaking, speakText, onReady }){
       if (speaking) {
         a.setMood && a.setMood("happy");
         if (ttsKey() && speakText && a.speakText) {
-          a.speakText(speakText);                                  // ← real audio + lip-sync (DialogLab path)
+          a.speakText(speakText);                                  // ← real audio + lip-sync
         } else if (a.playGesture) {
           const g = ["side","index","handup"][Math.floor(Math.random()*3)];
           a.playGesture(g, 2, Math.random() > 0.5, 500);

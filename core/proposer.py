@@ -62,7 +62,7 @@ class ProgrammaticProposer:
         return new_code, diff, surface, diff
 
 
-# ---------------- SEARCH/REPLACE diff (AlphaEvolve/OpenEvolve format) ----------------
+# ---------------- SEARCH/REPLACE diff format ----------------
 _SR = re.compile(r"<{5,}\s*SEARCH\s*\n(.*?)\n={5,}\s*\n(.*?)\n>{5,}\s*REPLACE", re.S)
 
 _SURFACE_HINTS = {

@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Plus, FlaskConical, Users, Archive as ArchiveIcon, Cpu, Play, Pause, Flag,
-         ArrowUpRight, ArrowDownRight, ChevronRight, ChevronDown, Check, X, CornerUpLeft,
-         Sparkles, GitBranch } from "lucide-react";
-import { C, F, R, ROLE, roleColor, MODELS, btn, chip, card, eyebrow, CSS, money } from "./theme.js";
-import { seed, frontierVals, soloVals, gain, tick, HYP, cycleModel, ENGINE_DEFAULT } from "./data.js";
+import { Search, Plus, FlaskConical, Users, Archive as ArchiveIcon, Play, Pause, Flag,
+         ArrowUpRight, ArrowDownRight, ChevronRight, Check, X, CornerUpLeft,
+         Sparkles, GitBranch, LogOut, Upload, Columns2 } from "lucide-react";
+import { C, F, R, ROLE, roleColor, MODELS, MODEL_META, MODEL_TAG_COLOR, btn, chip, card, eyebrow, CSS, money } from "./theme.js";
+import { seed, frontierVals, soloVals, gain, tick, cycleModel, ENGINE_DEFAULT } from "./data.js";
 import Room from "./Room.jsx";
-import { hasBackend, startStudy, importStudy, getStudy, getLedger, adaptStudy } from "./api.js";
+import { hasBackend, startStudy, importStudy, getStudy, getLedger, adaptStudy, runRobust } from "./api.js";
 
 /* autocell — the console. A society of agents evolving a scored model in parallel, made
    legible, steerable, trustable. The Study is the heart; when a trial is contested you sit
@@ -108,7 +108,7 @@ function Spark({st}){
 
 // ---------------- sidebar + shell ----------------
 function Sidebar({S, up, counts}){
-  const nav=[["home","Studies",FlaskConical,counts.review||null],["agents","Agents",Users,null],["archive","Archive",ArchiveIcon,null],["models","Models",Cpu,null]];
+  const nav=[["home","Studies",FlaskConical,counts.review||null],["agents","Agents",Users,null],["archive","Archive",ArchiveIcon,null]];
   const recent=Object.values(S.studies).slice(0,3);
   return(<div style={{width:214,flex:"none",background:C.surface,borderRight:`1px solid ${C.line}`,display:"flex",flexDirection:"column",padding:"16px 13px 14px"}}>
     <div onClick={()=>up({view:"home"})} style={{display:"flex",alignItems:"center",gap:10,cursor:"pointer",padding:"2px 6px 14px"}}><Logo/><span style={{font:`500 18px ${F.serif}`,letterSpacing:"-.01em"}}>autocell</span></div>
@@ -121,7 +121,14 @@ function Sidebar({S, up, counts}){
     <div style={{...eyebrow,margin:"16px 6px 6px"}}>recent</div>
     {recent.map(s=>(<div key={s.id} onClick={()=>up({view:"study",activeId:s.id})} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 8px",borderRadius:R.sm,cursor:"pointer"}}><span style={{width:7,height:7,borderRadius:7,background:s.running?C.orange:C.ghost}}/><span style={{font:`400 12.5px ${F.sans}`,color:C.body,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{s.short}</span></div>))}
     <div style={{flex:1}}/>
-    <div style={{display:"flex",alignItems:"center",gap:9,padding:"8px 6px 0",borderTop:`1px solid ${C.line}`}}><div style={{width:26,height:26,borderRadius:26,background:C.orange+"22",border:`1px solid ${C.orange}55`,display:"grid",placeItems:"center",font:`600 11px ${F.mono}`,color:C.orange}}>S</div><div><div style={{font:`600 12px ${F.sans}`}}>Samarth</div><div style={{font:`400 10px ${F.mono}`,color:C.faint}}>@sxmarthx</div></div></div>
+    <div style={{display:"flex",alignItems:"center",gap:9,padding:"9px 6px 0",borderTop:`1px solid ${C.line}`}}>
+      <div style={{position:"relative",width:28,height:28,flex:"none"}}>
+        <img src="/assets/samarth.png" alt="Samarth" style={{width:28,height:28,borderRadius:28,objectFit:"cover",border:`1px solid ${C.orange}55`}}/>
+        <span title="online" style={{position:"absolute",right:-1,bottom:-1,width:8,height:8,borderRadius:8,background:"#7A9B6B",border:`1.5px solid ${C.surface}`}}/>
+      </div>
+      <div style={{flex:1,minWidth:0}}><div style={{font:`600 12px ${F.sans}`}}>Samarth</div><div style={{font:`400 10px ${F.mono}`,color:C.faint}}>@sxmarthx</div></div>
+      <LogOut size={15} color={C.mut} title="Sign out" style={{cursor:"pointer",flex:"none"}} onClick={()=>up({view:"home"})}/>
+    </div>
   </div>);
 }
 
@@ -213,11 +220,18 @@ function Cast({st, up}){
   </div>);
 }
 
-function LedgerRow({r, st, up, expanded}){
+function LedgerRow({r, st, up, expanded, compareIds}){
   const c=roleColor(r.agent); const flagged=r.state==="flagged";
   const [steer,setSteer]=useState(""); const [queued,setQueued]=useState(false);
+  const inCompare=(compareIds||[]).includes(r.id);
+  const toggleCompare=()=>{
+    const cur=compareIds||[];
+    if(inCompare) up({compareIds:cur.filter(id=>id!==r.id)});
+    else if(cur.length<2) up({compareIds:[...cur,r.id]});
+    else up({compareIds:[cur[1],r.id]});
+  };
   const icon=r.state==="kept"?<ArrowUpRight size={15} color={C.keep}/>:flagged?<Flag size={14} color={C.orange}/>:<ArrowDownRight size={14} color={C.ghost}/>;
-  return(<div style={{borderRadius:R.sm,background:flagged?"#FBEEE6":expanded?"#F3EADF":"transparent",border:flagged?`1px solid ${C.orange}44`:"1px solid transparent",marginBottom:2}}>
+  return(<div style={{borderRadius:R.sm,background:flagged?"#FBEEE6":expanded?"#F3EADF":"transparent",border:inCompare?`1px solid ${C.orange}`:(flagged?`1px solid ${C.orange}44`:"1px solid transparent"),marginBottom:2}}>
     <div onClick={()=>up({expanded:expanded?null:r.id})} style={{display:"grid",gridTemplateColumns:"20px 108px 1fr 66px 60px",gap:10,alignItems:"center",padding:"8px 10px",cursor:"pointer"}}>
       {icon}
       <span style={{font:`600 10px ${F.mono}`,letterSpacing:".06em",color:c,textTransform:"uppercase"}}>{r.agent}</span>
@@ -231,7 +245,10 @@ function LedgerRow({r, st, up, expanded}){
         <div style={{flex:1}}><div style={{...eyebrow,marginBottom:4}}>code diff · built on #{r.builtOn} · {r.time}</div>
           <pre style={{margin:0,font:`10.5px ${F.mono}`,lineHeight:1.5,color:C.body,whiteSpace:"pre-wrap",background:C.raise,borderRadius:5,padding:"7px 8px"}}>{r.diff}</pre></div>
       </div>
-      {flagged&&<button onClick={()=>up({reviewTrial:r})} style={{...btn(true),marginTop:10,marginRight:8}}><Flag size={13}/> Review this trial</button>}
+      <div style={{display:"flex",gap:8,marginTop:10,flexWrap:"wrap"}}>
+        {flagged&&<button onClick={()=>up({reviewTrial:r})} style={btn(true)}><Flag size={13}/> Review this trial</button>}
+        <button onClick={toggleCompare} style={chip(inCompare)}><Columns2 size={12}/> {inCompare?"in compare":"compare"}</button>
+      </div>
       <div style={{display:"flex",gap:7,marginTop:10}}>
         {queued
           ? <div style={{font:`500 12px ${F.sans}`,color:C.keep,display:"flex",gap:6,alignItems:"center"}}><Check size={13}/> queued — the {r.agent} agent reads this next cycle</div>
@@ -242,19 +259,75 @@ function LedgerRow({r, st, up, expanded}){
   </div>);
 }
 
+function CompareOverlay({st, ids, up}){
+  const rows=(ids||[]).map(id=>(st.ledger||[]).find(r=>r.id===id)).filter(Boolean);
+  if(rows.length<2) return null;
+  const [a,b]=rows;
+  const dScore=b.score-a.score, dRob=(b.robust??b.score)-(a.robust??a.score);
+  return(<div onClick={()=>up({compareOpen:false})} style={{position:"fixed",inset:0,background:"rgba(43,35,32,.28)",zIndex:60,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
+    <div onClick={e=>e.stopPropagation()} style={{width:760,maxWidth:"100%",background:C.card,border:`1px solid ${C.line}`,borderRadius:R.lg,padding:22,boxShadow:"0 24px 60px rgba(43,35,32,.22)"}}>
+      <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}>
+        <Columns2 size={16} color={C.orange}/><div style={{font:`600 15px ${F.sans}`,flex:1}}>Compare trials</div>
+        <button onClick={()=>up({compareOpen:false,compareIds:[]})} style={{...chip(false),padding:"5px 8px"}}><X size={14}/></button>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>
+        {rows.map(r=>(<div key={r.id} style={{...card,padding:"12px 14px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+            <span style={{font:`600 10px ${F.mono}`,color:roleColor(r.agent),textTransform:"uppercase"}}>{r.agent}</span>
+            <span style={{font:`500 12px ${F.mono}`,color:C.mut}}>#{r.id}</span>
+          </div>
+          <div style={{font:`500 14px ${F.serif}`,marginBottom:10}}>{r.hyp}</div>
+          <div style={{display:"flex",gap:18,marginBottom:10}}>
+            <div><div style={eyebrow}>primary</div><div style={{font:`600 24px ${F.mono}`,color:C.orange}}>{r.score.toFixed(2)}</div></div>
+            <div><div style={eyebrow}>robust</div><div style={{font:`600 24px ${F.mono}`,color:"#a03a3a"}}>{r.robust!=null?r.robust.toFixed(2):"—"}</div></div>
+          </div>
+          <HeroFigure st={{...st,best:r.score}} small/>
+        </div>))}
+      </div>
+      <div style={{display:"flex",gap:20,padding:"10px 12px",background:C.surface,borderRadius:R.md}}>
+        <div style={{font:`400 12.5px ${F.sans}`,color:C.mut}}>Δ primary <b style={{fontFamily:F.mono,color:dScore>=0?C.keep:C.revert}}>{gd(dScore)}</b></div>
+        <div style={{font:`400 12.5px ${F.sans}`,color:C.mut}}>Δ robust <b style={{fontFamily:F.mono,color:dRob>=0?C.keep:C.revert}}>{gd(dRob)}</b></div>
+        <div style={{marginLeft:"auto",font:`400 12px ${F.sans}`,color:C.faint}}>#{a.id} → #{b.id}</div>
+      </div>
+    </div>
+  </div>);
+}
+
 function ReviewPanel({S,up,resolve}){
   const st=S.studies[S.activeId]; const r=S.reviewTrial; if(!r) return null;
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{
+    if(!hasBackend()||!S.liveSid||r.robust!=null||busy) return;
+    let stop=false; setBusy(true);
+    runRobust(S.liveSid, r.id).then(res=>{
+      if(stop||res.robust==null) return;
+      const rob=+res.robust;
+      up(s=>{
+        const studies={...s.studies}; const t={...studies[s.activeId]};
+        t.ledger=(t.ledger||[]).map(row=>row.id===r.id?{...row,robust:rob}:row);
+        studies[s.activeId]=t;
+        return {studies, reviewTrial:{...s.reviewTrial, robust:rob}};
+      });
+    }).catch(()=>{}).finally(()=>!stop&&setBusy(false));
+    return ()=>{ stop=true; };
+  },[r.id, S.liveSid]);
+  const rob = r.robust;
+  const robLabel = rob!=null ? rob.toFixed(2) : (busy ? "…" : "—");
+  const gap = rob!=null ? (r.score-rob).toFixed(2) : null;
   return(<div onClick={()=>up({reviewTrial:null})} style={{position:"fixed",inset:0,background:"rgba(43,35,32,.28)",zIndex:55,display:"flex",justifyContent:"flex-end"}}>
     <div onClick={e=>e.stopPropagation()} style={{width:560,height:"100%",background:C.card,borderLeft:`1px solid ${C.line}`,padding:26,overflowY:"auto",boxShadow:"-20px 0 50px rgba(43,35,32,.12)"}}>
       <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:16}}><Flag size={16} color={C.orange}/><div style={{font:`600 15px ${F.sans}`,flex:1}}>Trust review · #{r.id}</div><button onClick={()=>up({reviewTrial:null})} style={{...chip(false),padding:"5px 8px"}}><X size={14}/></button></div>
       <div style={{font:`400 14px ${F.serif}`,color:C.ink,marginBottom:12}}>{r.hyp}</div>
       <div style={{display:"flex",gap:22,marginBottom:14}}>
         <div><div style={eyebrow}>primary</div><div style={{font:`600 30px ${F.mono}`,color:C.orange}}>{r.score.toFixed(2)}</div></div>
-        <div><div style={eyebrow}>robust re-split</div><div style={{font:`600 30px ${F.mono}`,color:"#a03a3a"}}>{(r.robust||st.baseline).toFixed(2)}</div></div>
+        <div><div style={eyebrow}>robust re-split</div><div style={{font:`600 30px ${F.mono}`,color:"#a03a3a"}}>{robLabel}</div></div>
         <div><div style={eyebrow}>baseline</div><div style={{font:`600 30px ${F.mono}`,color:C.mut}}>{st.baseline.toFixed(2)}</div></div>
       </div>
       <div style={{background:"#F3EADF",borderRadius:R.md,padding:"11px 13px",marginBottom:16}}><div style={{...eyebrow,color:C.orange,marginBottom:5}}>the Reviewer's case</div>
-        <div style={{font:`400 13.5px/1.6 ${F.serif}`,color:C.ink}}>{r.score.toFixed(2)} primary against a robust re-split of {(r.robust||st.baseline).toFixed(2)} is a {(r.score-(r.robust||st.baseline)).toFixed(2)} gap on ~30 held-out genes. The regulatory graph is built from the same atlas the val set comes from — that reads as leakage, not signal.</div></div>
+        <div style={{font:`400 13.5px/1.6 ${F.serif}`,color:C.ink}}>{rob!=null
+          ? `${r.score.toFixed(2)} primary against a robust re-split of ${rob.toFixed(2)} is a ${gap} gap on held-out gene splits (seeds 23/7/11). A wide primary–robust gap is the overfit tell.`
+          : busy ? "Re-running the robust k-split now — three held-out gene splits…"
+          : "Open with a live backend to compute the real robust k-split, or sit in the meeting to ask the Reviewer."}</div></div>
       <div style={eyebrow}>the diff</div>
       <pre style={{background:C.sink,color:"#F3EADF",borderRadius:R.md,padding:12,font:`11.5px ${F.mono}`,whiteSpace:"pre-wrap",margin:"6px 0 16px"}}>{r.diff}</pre>
       <div style={{border:`1px solid ${C.line}`,borderRadius:R.md,marginBottom:18,padding:"8px 10px"}}><HeroFigure st={{...st,best:r.score}} small/></div>
@@ -281,7 +354,7 @@ function Study({S,up}){
       </div>
     </div>
     {flagged&&<div onClick={()=>up({reviewTrial:flagged})} style={{display:"flex",gap:10,alignItems:"center",padding:"11px 15px",background:"#FBEEE6",border:`1px solid ${C.orange}55`,borderRadius:R.md,marginBottom:16,cursor:"pointer"}}>
-      <Flag size={15} color={C.orange}/><span style={{font:`600 13px ${F.sans}`,color:C.ink}}>A trial scored suspiciously high</span><span style={{font:`400 12.5px ${F.sans}`,color:C.mut}}>#{flagged.id} · {st.metric} {flagged.score.toFixed(2)} vs robust {(flagged.robust||st.baseline).toFixed(2)} — held for review before it can move the frontier</span><span style={{marginLeft:"auto",font:`600 12px ${F.sans}`,color:C.orange,display:"flex",gap:3,alignItems:"center"}}>Review <ChevronRight size={14}/></span></div>}
+      <Flag size={15} color={C.orange}/><span style={{font:`600 13px ${F.sans}`,color:C.ink}}>A trial scored suspiciously high</span><span style={{font:`400 12.5px ${F.sans}`,color:C.mut}}>#{flagged.id} · {st.metric} {flagged.score.toFixed(2)}{flagged.robust!=null?` vs robust ${flagged.robust.toFixed(2)}`:""} — held for review before it can move the frontier</span><span style={{marginLeft:"auto",font:`600 12px ${F.sans}`,color:C.orange,display:"flex",gap:3,alignItems:"center"}}>Review <ChevronRight size={14}/></span></div>}
     <div style={{display:"flex",gap:18}}>
       <Cast st={st} up={up}/>
       <div style={{flex:1,minWidth:0}}>
@@ -296,8 +369,15 @@ function Study({S,up}){
           </div>
           <div style={{...card,padding:"14px 16px"}}><div style={{font:`500 15px ${F.serif}`,marginBottom:4}}>The model it produces</div><HeroFigure st={st}/><div style={{font:`400 11px ${F.sans}`,color:C.mut,marginTop:6}}>the figure the best model makes — updates as the frontier moves.</div></div>
         </div>
-        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><div style={{...eyebrow}}>the ledger · every attempt is authored</div>{S.selCast&&<button onClick={()=>up({selCast:null})} style={chip(true)}>{S.selCast} ✕</button>}{S.ledgerQuery&&<button onClick={()=>up({ledgerQuery:null})} style={chip(true)}>score {S.ledgerQuery.op} {S.ledgerQuery.val} ✕</button>}<span style={{marginLeft:"auto",font:`400 11px ${F.sans}`,color:C.mut}}>▲ kept · ▽ reverted · ⚑ flagged · ⌘K to ask</span></div>
-        <div style={{...card,padding:6}}>{rows.map(r=><LedgerRow key={r.id} r={r} st={st} up={up} expanded={S.expanded===r.id}/>)}</div>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8,flexWrap:"wrap"}}>
+          <div style={{...eyebrow}}>the ledger · every attempt is authored</div>
+          {S.selCast&&<button onClick={()=>up({selCast:null})} style={chip(true)}>{S.selCast} ✕</button>}
+          {S.ledgerQuery&&<button onClick={()=>up({ledgerQuery:null})} style={chip(true)}>score {S.ledgerQuery.op} {S.ledgerQuery.val} ✕</button>}
+          {(S.compareIds||[]).length>0&&<button onClick={()=>up({compareIds:[],compareOpen:false})} style={chip(true)}>{(S.compareIds||[]).length} compare ✕</button>}
+          {(S.compareIds||[]).length===2&&<button onClick={()=>up({compareOpen:true})} style={chip(true)}><Columns2 size={12}/> open compare</button>}
+          <span style={{marginLeft:"auto",font:`400 11px ${F.sans}`,color:C.mut}}>▲ kept · ▽ reverted · ⚑ flagged · pick 2 to compare</span>
+        </div>
+        <div style={{...card,padding:6}}>{rows.map(r=><LedgerRow key={r.id} r={r} st={st} up={up} expanded={S.expanded===r.id} compareIds={S.compareIds}/>)}</div>
       </div>
     </div>
   </div>);
@@ -306,21 +386,73 @@ function Study({S,up}){
 // ---------------- setup ----------------
 function Setup({S,up}){
   const roles=["Architecture","Features","Loss","Optimization","Data","Reviewer"];
-  const team=S.setupTeam||roles.map(r=>({role:r,model:ENGINE_DEFAULT[r],on:r!=="Data"}));
+  const team=S.setupTeam||roles.map(r=>({role:r,model:ENGINE_DEFAULT[r]||"qwen3.7-plus",on:r!=="Data"}));
   const setTeam=(t)=>up({setupTeam:t});
+  const tab=S.setupTab||"example";
+  const setTab=(t)=>up({setupTab:t, setupDetected:t==="example"?{metric:"held-out Pearson r",dir:"maximize",baseline:0.2148,name:"Virtual Cell"}:S.setupDetected});
+  const [repo,setRepo]=useState(S.setupRepo||"github.com/lab/virtual-cell");
+  const [customName,setCustomName]=useState("");
+  const detected=S.setupDetected||(tab==="example"?{metric:"held-out Pearson r",dir:"maximize",baseline:0.2148,name:"Virtual Cell"}:null);
+  const detect=()=>{
+    const url=(repo||"").toLowerCase();
+    const hit=url.includes("cell")||url.includes("perturb")||url.includes("gene");
+    up({setupRepo:repo, setupDetected: hit
+      ? {metric:"held-out Pearson r",dir:"maximize",baseline:0.2148,name:"Virtual Cell"}
+      : {metric:"val_score",dir:"maximize",baseline:0.50,name:"Custom target"}});
+  };
+  const addAgent=()=>{
+    const role=(customName||"").trim()||`Agent ${team.length+1}`;
+    if(team.some(m=>m.role===role)) return;
+    setTeam([...team,{role,model:"qwen3.7-plus",on:true,custom:true}]);
+    setCustomName("");
+  };
   return(<div style={{flex:1,overflowY:"auto",padding:"32px 30px"}}>
     <div style={{maxWidth:760,margin:"0 auto"}}>
       <div style={{...eyebrow,marginBottom:6}}>new study</div><h1 style={{font:`500 26px ${F.serif}`,margin:"0 0 5px"}}>Point a society at a scored model</h1>
-      <div style={{font:`400 13.5px ${F.sans}`,color:C.mut,marginBottom:22}}>An editable model it may rewrite, and a frozen score it may not touch. The society searches; you decide what's real.</div>
-      <div style={{...eyebrow,marginBottom:8}}>01 · point at a model & score</div>
-      <div style={{...card,padding:"14px 16px",marginBottom:18,display:"flex",gap:10,alignItems:"center"}}><GitBranch size={16} color={C.mut}/><input defaultValue="github.com/lab/virtual-cell" style={{flex:1,border:"none",outline:"none",background:"transparent",font:`13px ${F.mono}`,color:C.ink}}/><span style={{font:`500 12px ${F.mono}`,color:C.orange,border:`1px solid ${C.orange}55`,borderRadius:5,padding:"3px 8px"}}>maximize · held-out r</span></div>
+      <div style={{font:`400 13.5px ${F.sans}`,color:C.mut,marginBottom:18}}>An editable model it may rewrite, and a frozen score it may not touch. The society searches; you decide what's real.</div>
+
+      <div style={{...eyebrow,marginBottom:8}}>01 · source</div>
+      <div style={{display:"flex",gap:6,marginBottom:10}}>
+        {[["repo","Repo",GitBranch],["upload","Upload",Upload],["example","Example",FlaskConical]].map(([k,l,Ic])=>(
+          <button key={k} onClick={()=>setTab(k)} style={chip(tab===k)}><Ic size={12}/> {l}</button>))}
+      </div>
+      <div style={{...card,padding:"14px 16px",marginBottom:14}}>
+        {tab==="repo"&&<div style={{display:"flex",gap:10,alignItems:"center"}}>
+          <GitBranch size={16} color={C.mut}/>
+          <input value={repo} onChange={e=>setRepo(e.target.value)} placeholder="github.com/org/repo" style={{flex:1,border:"none",outline:"none",background:"transparent",font:`13px ${F.mono}`,color:C.ink}}/>
+          <button onClick={detect} style={btn(false)}>Detect</button>
+        </div>}
+        {tab==="upload"&&<div style={{display:"flex",gap:10,alignItems:"center",color:C.mut,font:`400 13px ${F.sans}`}}>
+          <Upload size={16}/><span>Drop a <code style={{fontFamily:F.mono}}>train.py</code> + scorer folder — detection runs locally on open.</span>
+          <button onClick={()=>up({setupDetected:{metric:"val_score",dir:"maximize",baseline:0.50,name:"Uploaded model"}})} style={{...btn(false),marginLeft:"auto"}}>Use upload</button>
+        </div>}
+        {tab==="example"&&<div style={{display:"flex",gap:10,alignItems:"center"}}>
+          <FlaskConical size={16} color={C.orange}/>
+          <div style={{flex:1}}><div style={{font:`600 13px ${F.sans}`}}>Virtual Cell</div><div style={{font:`400 12px ${F.sans}`,color:C.mut}}>in-repo demo · frozen pearson on held-out perturbations</div></div>
+          <button onClick={()=>up({setupDetected:{metric:"held-out Pearson r",dir:"maximize",baseline:0.2148,name:"Virtual Cell"}})} style={chip(!!detected)}>selected</button>
+        </div>}
+      </div>
+      {detected&&<div style={{...card,padding:"12px 14px",marginBottom:18,display:"flex",gap:16,alignItems:"center",background:"#F3EADF"}}>
+        <Check size={15} color={C.keep}/>
+        <div style={{flex:1}}><div style={{font:`600 13px ${F.sans}`}}>{detected.name}</div><div style={{font:`400 12px ${F.sans}`,color:C.mut}}>detected metric · direction · baseline</div></div>
+        <span style={{font:`500 12px ${F.mono}`,color:C.orange}}>{detected.dir} · {detected.metric}</span>
+        <span style={{font:`600 14px ${F.mono}`}}>{detected.baseline.toFixed(2)}</span>
+      </div>}
+
       <div style={{...eyebrow,marginBottom:8}}>02 · assemble the society</div>
-      <div style={{...card,padding:"6px 8px",marginBottom:18}}>{team.map((m,i)=>{const c=roleColor(m.role);return(<div key={m.role} style={{display:"flex",alignItems:"center",gap:11,padding:"9px 8px",borderBottom:i<team.length-1?`1px solid ${C.line}`:"none",opacity:m.on?1:0.5}}>
-        <span style={{width:9,height:9,borderRadius:9,background:c}}/><span style={{font:`600 13px ${F.sans}`,width:100}}>{m.role}</span><span style={{font:`400 12px ${F.sans}`,color:C.mut,flex:1}}>{(ROLE[m.role]||{}).focus}</span>
+      <div style={{...card,padding:"6px 8px",marginBottom:10}}>{team.map((m,i)=>{const c=roleColor(m.role);return(<div key={m.role} style={{display:"flex",alignItems:"center",gap:11,padding:"9px 8px",borderBottom:i<team.length-1?`1px solid ${C.line}`:"none",opacity:m.on?1:0.5}}>
+        <span style={{width:9,height:9,borderRadius:9,background:c}}/><span style={{font:`600 13px ${F.sans}`,width:110}}>{m.role}</span><span style={{font:`400 12px ${F.sans}`,color:C.mut,flex:1}}>{(ROLE[m.role]||{}).focus||"custom specialist"}</span>
         <span onClick={()=>setTeam(team.map((x,k)=>k===i?{...x,model:cycleModel(x.model)}:x))} style={{font:`500 11px ${F.mono}`,color:C.body,border:`1px solid ${C.line}`,borderRadius:6,padding:"3px 9px",cursor:"pointer"}}>{m.model}</span>
-        <button onClick={()=>setTeam(team.map((x,k)=>k===i?{...x,on:!x.on}:x))} style={{...chip(m.on),padding:"3px 8px"}}>{m.on?"on":"off"}</button></div>);})}</div>
+        <button onClick={()=>setTeam(team.map((x,k)=>k===i?{...x,on:!x.on}:x))} style={{...chip(m.on),padding:"3px 8px"}}>{m.on?"on":"off"}</button>
+        {m.custom&&<button onClick={()=>setTeam(team.filter((_,k)=>k!==i))} style={{...chip(false),padding:"3px 7px"}}><X size={12}/></button>}
+      </div>);})}</div>
+      <div style={{display:"flex",gap:8,marginBottom:18}}>
+        <input value={customName} onChange={e=>setCustomName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addAgent()} placeholder="custom role name" style={{flex:1,padding:"8px 11px",border:`1px solid ${C.line}`,borderRadius:R.sm,font:`13px ${F.sans}`,background:C.card,color:C.ink}}/>
+        <button onClick={addAgent} style={btn(false)}><Plus size={14}/> add agent</button>
+      </div>
+
       <div style={{...eyebrow,marginBottom:8}}>03 · baseline to beat & budget</div>
-      <div style={{...card,padding:"14px 16px",marginBottom:22,display:"flex",gap:10,alignItems:"center"}}><Check size={16} color={C.keep}/><span style={{font:`400 13px ${F.sans}`}}>frozen scorer ran on baseline →</span><span style={{font:`600 14px ${F.mono}`,color:C.orange}}>r 0.64</span><span style={{marginLeft:"auto",font:`400 12px ${F.sans}`,color:C.mut}}>budget 400 experiments · beat the lone agent</span></div>
+      <div style={{...card,padding:"14px 16px",marginBottom:22,display:"flex",gap:10,alignItems:"center"}}><Check size={16} color={C.keep}/><span style={{font:`400 13px ${F.sans}`}}>frozen scorer on baseline →</span><span style={{font:`600 14px ${F.mono}`,color:C.orange}}>{detected?detected.baseline.toFixed(2):"—"}</span><span style={{marginLeft:"auto",font:`400 12px ${F.sans}`,color:C.mut}}>budget 400 experiments · beat the lone agent</span></div>
       <button onClick={()=>up({view:"study",activeId:"vc"})} style={{...btn(true),fontSize:15,padding:"11px 20px"}}><Play size={15}/> Begin study</button>
     </div></div>);
 }
@@ -328,15 +460,24 @@ function Setup({S,up}){
 // ---------------- secondary destinations ----------------
 function Simple({S,up,kind}){
   const studies=Object.values(S.studies);
+  const wrap=(title,sub,body)=>(<div style={{flex:1,overflowY:"auto",padding:"26px 30px"}}><div style={{...eyebrow,marginBottom:5}}>{sub}</div><h1 style={{font:`500 28px ${F.serif}`,margin:"0 0 20px"}}>{title}</h1>{body}</div>);
   if(kind==="agents"){
     const roles=["Architecture","Features","Loss","Optimization","Reviewer"];
-    return wrap("Agents","the roster across your studies",<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>{roles.map(role=>{const c=roleColor(role);const inst=studies.flatMap(s=>(s.agents||[]).filter(a=>a.role===role).map(a=>({...a,study:s.short})));return(<div key={role} style={{...card,padding:"15px 17px"}}><div style={{display:"flex",gap:9,alignItems:"center",marginBottom:8}}><span style={{width:10,height:10,borderRadius:10,background:c}}/><span style={{font:`600 15px ${F.sans}`,color:c}}>{role}</span></div><div style={{font:`400 12.5px ${F.sans}`,color:C.mut,marginBottom:10}}>{(ROLE[role]||{}).focus}</div>{inst.map((a,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",padding:"6px 0",borderTop:`1px solid ${C.line}`,font:`400 12px ${F.sans}`}}><span style={{color:C.body}}>{a.study}</span><span style={{fontFamily:F.mono,color:C.mut}}>{a.model} · +{(a.contrib||0).toFixed(2)}</span></div>)}</div>);})}</div>);
+    const usage={}; studies.forEach(s=>(s.agents||[]).forEach(a=>{usage[a.model]=usage[a.model]||new Set();usage[a.model].add(a.role);}));
+    return wrap("Agents","roster + which Qwen model drives each specialist",<>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:22}}>{roles.map(role=>{const c=roleColor(role);const inst=studies.flatMap(s=>(s.agents||[]).filter(a=>a.role===role).map(a=>({...a,study:s.short})));return(<div key={role} style={{...card,padding:"15px 17px"}}><div style={{display:"flex",gap:9,alignItems:"center",marginBottom:8}}><span style={{width:10,height:10,borderRadius:10,background:c}}/><span style={{font:`600 15px ${F.sans}`,color:c}}>{role}</span></div><div style={{font:`400 12.5px ${F.sans}`,color:C.mut,marginBottom:10}}>{(ROLE[role]||{}).focus}</div>{inst.map((a,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",padding:"6px 0",borderTop:`1px solid ${C.line}`,font:`400 12px ${F.sans}`}}><span style={{color:C.body}}>{a.study}</span><span style={{fontFamily:F.mono,color:C.mut}}>{a.model} · +{(a.contrib||0).toFixed(2)}</span></div>)}</div>);})}</div>
+      <div style={{...eyebrow,marginBottom:8}}>engines in use</div>
+      <div style={{...card,padding:"6px 8px"}}>{MODELS.map((m,i)=>{const meta=MODEL_META[m]||{};const tag=meta.tag;const tc=MODEL_TAG_COLOR[tag]||C.mut;return(
+        <div key={m} style={{display:"flex",alignItems:"center",gap:11,padding:"11px 8px",borderBottom:i<MODELS.length-1?`1px solid ${C.line}`:"none"}}>
+          <span style={{width:9,height:9,borderRadius:9,background:usage[m]?C.orange:C.ghost}}/>
+          <span style={{font:`600 13px ${F.mono}`,width:120}}>{m}</span>
+          {tag&&<span style={{font:`600 9px ${F.mono}`,letterSpacing:".06em",textTransform:"uppercase",color:tc,border:`1px solid ${tc}55`,borderRadius:4,padding:"1px 6px"}}>{tag}</span>}
+          <span style={{font:`400 12.5px ${F.sans}`,color:C.mut,flex:1}}>{usage[m]?[...usage[m]].join(", "):(meta.note||"unassigned")}</span>
+        </div>);})}</div>
+    </>);
   }
-  if(kind==="archive"){ const done=studies.filter(s=>!s.running); return wrap("Archive","converged & paused studies",<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>{done.length?done.map(s=><StudyCard key={s.id} st={s} up={up}/>):<div style={{font:`400 13px ${F.sans}`,color:C.mut}}>Nothing converged yet — studies land here when the frontier stops moving.</div>}</div>); }
-  // models
-  const usage={}; studies.forEach(s=>(s.agents||[]).forEach(a=>{usage[a.model]=usage[a.model]||new Set();usage[a.model].add(a.role);}));
-  return wrap("Models","which engine drives which specialist",<div style={{...card,padding:"6px 8px"}}>{MODELS.map((m,i)=><div key={m} style={{display:"flex",alignItems:"center",gap:11,padding:"11px 8px",borderBottom:i<MODELS.length-1?`1px solid ${C.line}`:"none"}}><span style={{width:9,height:9,borderRadius:9,background:usage[m]?C.orange:C.ghost}}/><span style={{font:`600 13px ${F.mono}`,width:110}}>{m}</span><span style={{font:`400 12.5px ${F.sans}`,color:C.mut,flex:1}}>{usage[m]?[...usage[m]].join(", "):"unassigned"}</span></div>)}</div>);
-  function wrap(title,sub,body){return(<div style={{flex:1,overflowY:"auto",padding:"26px 30px"}}><div style={{...eyebrow,marginBottom:5}}>{sub}</div><h1 style={{font:`500 28px ${F.serif}`,margin:"0 0 20px"}}>{title}</h1>{body}</div>);}
+  const done=studies.filter(s=>!s.running);
+  return wrap("Archive","converged & paused studies",<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>{done.length?done.map(s=><StudyCard key={s.id} st={s} up={up}/>):<div style={{font:`400 13px ${F.sans}`,color:C.mut}}>Nothing converged yet — studies land here when the frontier stops moving.</div>}</div>);
 }
 
 // ---------------- landing ----------------
@@ -364,7 +505,9 @@ function Landing({up}){
 // ---------------- root ----------------
 export default function App(){
   const [S,setS]=useState(()=>({view:"landing",studies:seed(),activeId:"vc",counter:0,cmdOpen:false,cmdQuery:"",llmAnswer:"",
-    selCast:null,expanded:null,paused:false,reviewTrial:null,roomTrial:null,roomStudy:null,setupTeam:null,figMode:"evals",ledgerQuery:null}));
+    selCast:null,expanded:null,paused:false,reviewTrial:null,roomTrial:null,roomStudy:null,setupTeam:null,setupTab:"example",
+    setupDetected:{metric:"held-out Pearson r",dir:"maximize",baseline:0.2148,name:"Virtual Cell"},
+    figMode:"evals",ledgerQuery:null,compareIds:[],compareOpen:false}));
   const up=(p)=>setS(s=>({...s,...(typeof p==="function"?p(s):p)}));
 
   // the live simulation
@@ -432,11 +575,12 @@ export default function App(){
             {view==="home"&&<Home S={S} up={up}/>}
             {view==="study"&&<Study S={S} up={up}/>}
             {view==="setup"&&<Setup S={S} up={up}/>}
-            {(view==="agents"||view==="archive"||view==="models")&&<Simple S={S} up={up} kind={view}/>}
+            {(view==="agents"||view==="archive")&&<Simple S={S} up={up} kind={view}/>}
           </div>
         </div>}
     <CmdK S={S} up={up} runLlm={runLlm}/>
     {S.reviewTrial&&<ReviewPanel S={S} up={up} resolve={resolve}/>}
+    {S.compareOpen&&<CompareOverlay st={S.studies[S.activeId]} ids={S.compareIds} up={up}/>}
     {S.roomTrial&&<Room study={S.studies[S.roomStudy||S.activeId]} trial={{...S.roomTrial, robust:S.roomTrial.robust??S.studies[S.roomStudy||S.activeId].baseline}} liveSid={S.liveSid} onClose={()=>up({roomTrial:null,roomStudy:null})} onResolve={resolve}/>}
   </div>);
 }

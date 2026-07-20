@@ -1,6 +1,6 @@
 """
 core/runner.py — the async controller. Runs `sample -> propose -> evaluate -> commit`
-concurrently via a semaphore slot pool (the ShinkaEvolve pattern, right-sized).
+concurrently via a semaphore slot pool (right-sized for our target).
 The MODE is just the sampler strategy:
     weighted   = the SOCIETY (N concurrent, diverse parents)
     sequential = the lone greedy agent (1 worker, most-recent parent)

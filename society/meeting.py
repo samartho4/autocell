@@ -1,15 +1,15 @@
 """
 society/meeting.py — the review ceremony (Track-3 pillar 2: dialogue / negotiation /
-conflict-resolution). Virtual Lab's `run_meeting` scientific protocol on Qwen:
+conflict-resolution). A structured `run_meeting` scientific-review protocol on Qwen:
 
     proposer defends  ->  Scientific Critic challenges  ->  Research Lead's verdict
 
-Streamed as newline-JSON turns (DialogLab playback format) so the UI renders it as a
+Streamed as newline-JSON turns so the UI renders it as a
 transcript with the candidate's diff/figure/score pinned, ending in an approval panel
 (Approve / Override / Send-back). Two triggers:
   • SYSTEM  — `should_convene()` fires on robust-metric divergence or a too-good jump
   • USER    — "Convene review" on any candidate (call `run_meeting` directly)
-Text is the default; the LIVE-VOICE variant uses llm/realtime.py + DialogLab avatars.
+Text is the default; the LIVE-VOICE variant uses llm/realtime.py + the 3D avatars.
 """
 import time
 from typing import Iterator, Optional, Dict, Any

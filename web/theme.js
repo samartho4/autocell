@@ -33,8 +33,20 @@ export const F = {
   mono:"'IBM Plex Mono',ui-monospace,'SF Mono',monospace",    // numbers / labels / code
 };
 
-// the engines a specialist can be assigned (a model per agent)
-export const MODELS = ["Sonnet 5","Opus 4.8","GPT-5.5","Codex 5.3","Fable 5"];
+// the engines a specialist can be assigned — real Qwen Cloud models (DashScope, OpenAI-compatible).
+// a model per agent: heavy reasoning where the edit is structural, fast/cheap where it's high-volume.
+export const MODELS = ["qwen3.7-max","qwen3.7-plus","qwen3.6-flash","qwen3-coder","qwen-flash","qwen-turbo"];
+export const MODEL_META = {
+  "qwen3.7-max":   {tag:"flagship", note:"reasoning-native · 1M context · hard structural diffs"},
+  "qwen3.7-plus":  {tag:"balanced", note:"the specialist default — strong + affordable"},
+  "qwen3.6-flash": {tag:"fast",     note:"high-volume proposing & triage"},
+  "qwen3-coder":   {tag:"code",     note:"code-specialised diff writer"},
+  "qwen-flash":    {tag:"lite",     note:"latency-optimised, low cost"},
+  "qwen-turbo":    {tag:"lite",     note:"cheapest & fastest"},
+};
+export const MODEL_TAG_COLOR = {flagship:"#C85D26", balanced:"#5E7488", fast:"#7A9B6B", code:"#8A7CA8", lite:"#B08A4A"};
+export const REALTIME_MODEL = "qwen3-omni-flash-realtime";   // the live-voice model in the room
+export const EMBED_MODEL = "text-embedding-v4";              // novelty / de-dup (internal)
 
 export const R = { xs:5, sm:7, md:9, lg:12, xl:16 };          // radius scale
 export const num = { fontFamily:F.mono, fontVariantNumeric:"tabular-nums" };

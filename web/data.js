@@ -12,7 +12,7 @@ export const HYP = {
   Loss:        ["ranking loss on top-DE genes","downweight housekeeping genes","calibrate on held-out folds","Huber loss on the tails"],
   Optimization:["longer cosine warmup","EMA of weights","gradient clipping at 1.0","Lion optimizer sweep"],
 };
-export const ENGINE_DEFAULT = { Architecture:"Opus 4.8", Features:"Sonnet 5", Loss:"GPT-5.5", Optimization:"Sonnet 5", Data:"Sonnet 5", Reviewer:"Opus 4.8" };
+export const ENGINE_DEFAULT = { Architecture:"qwen3.7-max", Features:"qwen3.7-plus", Loss:"qwen3.6-flash", Optimization:"qwen3.7-plus", Data:"qwen3.7-plus", Reviewer:"qwen3.7-max" };
 export const cycleModel = (m)=> MODELS[(MODELS.indexOf(m)+1) % MODELS.length];
 
 // ---- seed studies (multi-domain: the cell is the demo, not the ceiling) ----
@@ -40,24 +40,24 @@ function seedVC(){
     best:0.79, bestId:46, baseline:0.64, soloBest:0.66, expCount:46, budget:400, cost:47.3, workers:4,
     running:true, needsReview:true,
     agents:[
-      {role:"Architecture",model:"Opus 4.8",live:true,action:"drafting attention variant",contrib:0.16},
-      {role:"Features",model:"Sonnet 5",live:true,action:"testing motif features",contrib:0.09},
-      {role:"Loss",model:"GPT-5.5",live:false,action:"idle",contrib:0.05},
-      {role:"Optimization",model:"Sonnet 5",live:true,action:"sweeping schedule",contrib:0.04},
-      {role:"Reviewer",model:"Opus 4.8",live:true,action:"auditing #45",contrib:0},
+      {role:"Architecture",model:"qwen3.7-max",live:true,action:"drafting attention variant",contrib:0.16},
+      {role:"Features",model:"qwen3.7-plus",live:true,action:"testing motif features",contrib:0.09},
+      {role:"Loss",model:"qwen3.6-flash",live:false,action:"idle",contrib:0.05},
+      {role:"Optimization",model:"qwen3.7-plus",live:true,action:"sweeping schedule",contrib:0.04},
+      {role:"Reviewer",model:"qwen3.7-max",live:true,action:"auditing #45",contrib:0},
     ],
     attempts, disc,
     ledger:[
-      row(46,46,"Architecture","Opus 4.8","Deeper residual decoder (4 to 6 layers)",0.03,0.79,"kept",41,"14:22","- n_layers = 4\n+ n_layers = 6"),
+      row(46,46,"Architecture","qwen3.7-max","Deeper residual decoder (4 to 6 layers)",0.03,0.79,"kept",41,"14:22","- n_layers = 4\n+ n_layers = 6"),
       flaggedRow(),
-      row(44,44,"Loss","GPT-5.5","Focal reweighting of rare perturbations",-0.01,0.71,"reverted",41,"13:50","- loss = mse(pred, y)\n+ loss = focal_mse(pred, y)"),
-      row(43,43,"Optimization","Sonnet 5","EMA of weights, decay 0.999",0.0,0.74,"reverted",41,"13:34","+ ema = ExpMovingAvg(model, 0.999)"),
-      row(41,41,"Features","Sonnet 5","TF-motif features from JASPAR",0.04,0.76,"kept",36,"13:10","+ motif = jaspar_scan(seq)\n+ x = cat([x, motif], -1)"),
-      row(36,36,"Optimization","Sonnet 5","Cosine schedule + 2k warmup",0.04,0.72,"kept",29,"12:25","- step_lr(...)\n+ cosine(warmup=2000)"),
-      row(29,29,"Architecture","Opus 4.8","Share weights across cell types",0.05,0.68,"kept",22,"11:52","+ shared = TrunkEncoder()\n+ heads = per_celltype(shared)"),
-      row(22,22,"Loss","GPT-5.5","Ranking loss on top-DE genes",0.04,0.63,"kept",15,"11:20","+ loss += rank_loss(pred, y, topk=50)"),
-      row(15,15,"Architecture","Opus 4.8","FiLM conditioning on dosage",0.04,0.59,"kept",9,"10:48","+ x = film(x, dosage_embed)"),
-      row(9,9,"Features","Sonnet 5","Reactome pathway embeddings",0.05,0.55,"kept",4,"10:15","+ emb = reactome_embed(genes)\n+ x = x + proj(emb)"),
+      row(44,44,"Loss","qwen3.6-flash","Focal reweighting of rare perturbations",-0.01,0.71,"reverted",41,"13:50","- loss = mse(pred, y)\n+ loss = focal_mse(pred, y)"),
+      row(43,43,"Optimization","qwen3.7-plus","EMA of weights, decay 0.999",0.0,0.74,"reverted",41,"13:34","+ ema = ExpMovingAvg(model, 0.999)"),
+      row(41,41,"Features","qwen3.7-plus","TF-motif features from JASPAR",0.04,0.76,"kept",36,"13:10","+ motif = jaspar_scan(seq)\n+ x = cat([x, motif], -1)"),
+      row(36,36,"Optimization","qwen3.7-plus","Cosine schedule + 2k warmup",0.04,0.72,"kept",29,"12:25","- step_lr(...)\n+ cosine(warmup=2000)"),
+      row(29,29,"Architecture","qwen3.7-max","Share weights across cell types",0.05,0.68,"kept",22,"11:52","+ shared = TrunkEncoder()\n+ heads = per_celltype(shared)"),
+      row(22,22,"Loss","qwen3.6-flash","Ranking loss on top-DE genes",0.04,0.63,"kept",15,"11:20","+ loss += rank_loss(pred, y, topk=50)"),
+      row(15,15,"Architecture","qwen3.7-max","FiLM conditioning on dosage",0.04,0.59,"kept",9,"10:48","+ x = film(x, dosage_embed)"),
+      row(9,9,"Features","qwen3.7-plus","Reactome pathway embeddings",0.05,0.55,"kept",4,"10:15","+ emb = reactome_embed(genes)\n+ x = x + proj(emb)"),
     ],
   };
 }
@@ -67,7 +67,7 @@ function row(id,exp,agent,model,hyp,delta,score,state,builtOn,time,diff){
 // the "too good to be true" trial — carries the negotiation thread the room plays
 function flaggedRow(){
   return {
-    id:45,exp:45,agent:"Architecture",model:"Opus 4.8",hyp:"Attention over gene-regulatory neighbors",
+    id:45,exp:45,agent:"Architecture",model:"qwen3.7-max",hyp:"Attention over gene-regulatory neighbors",
     delta:0.12,score:0.91,state:"flagged",builtOn:41,time:"14:07",
     diff:"+ class GRNAttention(nn.Module):\n+   # attends over k-NN in the\n+   # regulatory graph\n+ x = grn_attn(x, edges)",
     figNote:"r 0.91", robust:0.79,
@@ -88,19 +88,19 @@ export function seed(){
   const pf = mk({ id:"pf", title:"Protein contact map: long-range precision", short:"Protein contact map",
     domain:"structural biology", metric:"P@L/5", objective:"long-range contact precision (L/5)", dir:"maximize",
     best:0.74, baseline:0.66, soloBest:0.69, expCount:141, budget:500, cost:128.0, running:true, needsReview:false,
-    agents:[{role:"Architecture",model:"Opus 4.8",live:true,action:"triangle attention",contrib:0.05},
-      {role:"Features",model:"Sonnet 5",live:true,action:"MSA depth sweep",contrib:0.04},
-      {role:"Loss",model:"GPT-5.5",live:true,action:"focal on long-range",contrib:0.02},
-      {role:"Optimization",model:"Sonnet 5",live:false,action:"idle",contrib:0.02},
-      {role:"Reviewer",model:"Opus 4.8",live:true,action:"nominal",contrib:0}],
+    agents:[{role:"Architecture",model:"qwen3.7-max",live:true,action:"triangle attention",contrib:0.05},
+      {role:"Features",model:"qwen3.7-plus",live:true,action:"MSA depth sweep",contrib:0.04},
+      {role:"Loss",model:"qwen3.6-flash",live:true,action:"focal on long-range",contrib:0.02},
+      {role:"Optimization",model:"qwen3.7-plus",live:false,action:"idle",contrib:0.02},
+      {role:"Reviewer",model:"qwen3.7-max",live:true,action:"nominal",contrib:0}],
     disc:[{exp:8,best:0.58,agent:"Features",label:null},{exp:40,best:0.64,agent:"Architecture",label:"axial attention"},
       {exp:90,best:0.70,agent:"Features",label:"deeper MSA"},{exp:141,best:0.74,agent:"Architecture",label:"triangle attention"}],
     attempts:[[8,0.58,"Features","kept"],[24,0.55,"Loss","reverted"],[40,0.64,"Architecture","kept"],[60,0.61,"Optimization","reverted"],
       [90,0.70,"Features","kept"],[115,0.67,"Loss","reverted"],[141,0.74,"Architecture","kept"]].map(a=>({exp:a[0],score:a[1],agent:a[2],state:a[3]})),
     bestId:141,
-    ledger:[row(141,141,"Architecture","Opus 4.8","Triangle self-attention on pair rep",0.04,0.74,"kept",90,"15:22","+ pair = tri_attn(pair)"),
-      row(138,138,"Features","Sonnet 5","Deeper MSA (256 to 512)",0.02,0.70,"kept",90,"14:50","- msa_depth=256\n+ msa_depth=512"),
-      row(132,132,"Loss","GPT-5.5","Focal on long-range bins",-0.01,0.67,"reverted",90,"14:18","+ w = focal(range_bin)")] });
+    ledger:[row(141,141,"Architecture","qwen3.7-max","Triangle self-attention on pair rep",0.04,0.74,"kept",90,"15:22","+ pair = tri_attn(pair)"),
+      row(138,138,"Features","qwen3.7-plus","Deeper MSA (256 to 512)",0.02,0.70,"kept",90,"14:50","- msa_depth=256\n+ msa_depth=512"),
+      row(132,132,"Loss","qwen3.6-flash","Focal on long-range bins",-0.01,0.67,"reverted",90,"14:18","+ w = focal(range_bin)")] });
   const sol = mk({ id:"sol", title:"Molecular solubility: ESOL logS", short:"Molecular solubility", domain:"cheminformatics",
     metric:"RMSE", objective:"RMSE on log-solubility", dir:"minimize", best:0.53, baseline:0.71, soloBest:0.66, expCount:220, budget:220, cost:61.0, running:false, needsReview:false });
   const rna = mk({ id:"rna", title:"RNA secondary structure: F1", short:"RNA structure", domain:"molecular biology",
@@ -133,7 +133,7 @@ export function tick(studies, tid, counter){
   if(!st.running || !st.attempts) return { studies, counter };
   const live = (st.agents||[]).filter(a=>a.live && a.role!=="Reviewer"); if(!live.length) return { studies, counter };
   const agent = live[counter % live.length].role;
-  const model = (st.agents.find(a=>a.role===agent)||{}).model || "Sonnet 5";
+  const model = (st.agents.find(a=>a.role===agent)||{}).model || "qwen3.7-plus";
   const pool = HYP[agent] || ["refine the model"]; const hyp = pool[counter % pool.length];
   const isMax = st.dir==="maximize"; const roll = Math.random(); const improves = roll < 0.3;
   const capped = isMax ? st.best>=0.86 : st.best<=0.2;

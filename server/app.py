@@ -257,12 +257,16 @@ async def realtime_proxy(ws: WebSocket):
 
 @app.post("/studies/{sid}/robust/{program_id}")
 async def robust(sid: str, program_id: str):
-    """Re-run the k-split robust metric for a candidate (live-voice tool + review)."""
+    """Re-run the k-split robust metric (seeds 23/7/11) and persist robust_score."""
     db = STUDIES[sid]["db"]
     cand = db.get(program_id)
     if not cand:
         return JSONResponse({"error": "not found"}, status_code=404)
     target = _target(STUDIES[sid]["cfg"].get("target", "virtualcell"))
-    result = await target.robust_score(cand.code)
-    db.log_event("robust", program_id, result)
-    return {"program_id": program_id, "primary": cand.score, **result}
+    result = await target.robust_score(cand.code, seeds=(23, 7, 11))
+    if result.get("robust") is not None:
+        db.set_robust(program_id, result["robust"], result.get("per_seed"))
+        cand = db.get(program_id)
+    else:
+        db.log_event("robust", program_id, result)
+    return {"program_id": program_id, "primary": cand.score if cand else None, **result}

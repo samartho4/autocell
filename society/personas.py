@@ -1,10 +1,10 @@
 """
-society/personas.py — the cast as DATA (grounded in DialogLab avatarTemplates).
+society/personas.py — the cast as DATA (avatar templates + interaction traits).
 
 The society's "task division / role assignment" (Track-3 pillar 1) lives here as a
 legible, authorable cast — not an engine control layer. Each expert biases proposals
-toward its surface (soft) and speaks in the meeting; `proactive` is DialogLab's
-`proactiveThreshold` = its share of the proposal budget / eagerness to speak.
+toward its surface (soft) and speaks in the meeting; `proactive` is its
+share of the proposal budget / eagerness to speak.
 """
 from dataclasses import dataclass, asdict
 from typing import List
@@ -15,8 +15,8 @@ class Persona:
     surface: str
     title: str
     expertise: str
-    interaction: str = "supportive"    # supportive | skeptical | critical  (DialogLab)
-    proactive: float = 0.6             # proposal-budget share / eagerness (DialogLab proactiveThreshold)
+    interaction: str = "supportive"    # supportive | skeptical | critical
+    proactive: float = 0.6             # proposal-budget share / eagerness (0..1)
     tier: str = "plus"                 # Qwen tier
     voice: str = "Cherry"              # for the live-voice meeting
 
