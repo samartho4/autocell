@@ -1,0 +1,15 @@
+# --- the virtual-cell target (frozen harness; runs locally / on the cloud box) ---
+torch
+numpy
+scanpy
+anndata
+pandas
+mygene
+tqdm
+# --- the engine brain + API server (Qwen Cloud, OpenAI-compatible) ---
+openai
+fastapi
+uvicorn[standard]
+pydantic
+websockets
+python-dotenv
